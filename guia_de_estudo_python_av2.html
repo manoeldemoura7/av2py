@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guia de Estudo — Python AV2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            surface: '#F4F6F8',
+            ink: '#0F172A',
+            inkMuted: '#475569',
+            inkSubtle: '#64748B',
+            accent: '#1D4ED8',
+            accentHover: '#1E40AF',
+            accentTint: '#EFF6FF',
+            lineBorder: '#E2E8F0',
+            lineStrong: '#CBD5E1',
+            okText: '#15803D',
+            okBg: '#F0FDF4',
+            errText: '#B91C1C',
+            errBg: '#FEF2F2',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FFFFFF;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Realce sintático para tema claro com alto contraste */
+    .tok-kw  { color: #1D4ED8; font-weight: 600; }
+    .tok-fn  { color: #0369A1; font-weight: 500; }
+    .tok-str { color: #15803D; }
+    .tok-num { color: #B45309; }
+    .tok-com { color: #64748B; font-style: italic; }
+    .tok-bi  { color: #4338CA; }
+
+    /* Estados das linhas no Jogo dos 7 Erros */
+    .code-line {
+      border-left: 3px solid transparent;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+    .code-line:hover {
+      background-color: #EFF6FF;
+      border-left-color: #1D4ED8;
+    }
+    .code-line.line-selected {
+      background-color: #EFF6FF;
+      border-left-color: #1D4ED8;
+    }
+    .code-line.line-fixed {
+      background-color: #F0FDF4;
+      border-left-color: #15803D;
+    }
+    .code-line.line-valid-flash {
+      background-color: #FEF2F2;
+      border-left-color: #B91C1C;
+    }
+
+    /* Linha ativa no Teste de Mesa */
+    .trace-row-active {
+      background-color: #EFF6FF;
+      border-left: 3px solid #1D4ED8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- Cabeçalho (30% superfície secundária #F4F6F8) -->
+  <header class="bg-surface border-b border-lineBorder sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="inline-block w-2.5 h-2.5 rounded-sm bg-accent"></span>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-ink">
+              Guia de Estudo — Python AV2
+            </h1>
+          </div>
+          <p class="text-xs sm:text-sm text-inkMuted mt-0.5">
+            Material de revisão baseado na apostila da disciplina e nos scripts da turma
+          </p>
+        </div>
+
+        <!-- Indicadores de Progresso -->
+        <div class="flex items-center gap-2 text-xs font-mono">
+          <div class="px-3 py-1.5 rounded-md bg-white border border-lineBorder text-inkMuted">
+            Erros corrigidos: <strong id="headerBugCount" class="text-ink">0/21</strong>
+          </div>
+          <div class="px-3 py-1.5 rounded-md bg-white border border-lineBorder text-inkMuted">
+            Simulado: <strong id="headerQuizCount" class="text-ink">0/15</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Navegação por Abas -->
+      <nav class="flex overflow-x-auto gap-1 -mb-px" aria-label="Navegação principal">
+        <button onclick="switchTab('resumo')" id="tab-resumo" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-accent text-accent whitespace-nowrap transition-colors">
+          01. Resumo e Armadilhas
+        </button>
+        <button onclick="switchTab('erros')" id="tab-erros" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-inkMuted hover:text-ink whitespace-nowrap transition-colors">
+          02. Jogo dos 7 Erros (21)
+        </button>
+        <button onclick="switchTab('simulado')" id="tab-simulado" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-inkMuted hover:text-ink whitespace-nowrap transition-colors">
+          03. Simulado Objetivo (15)
+        </button>
+        <button onclick="switchTab('mesa')" id="tab-mesa" class="tab-btn px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-inkMuted hover:text-ink whitespace-nowrap transition-colors">
+          04. Teste de Mesa
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Notificação discreta (substitui alert()) -->
+  <div id="feedbackBanner" class="fixed bottom-4 right-4 z-50 max-w-sm hidden">
+    <div id="feedbackBannerInner" class="px-4 py-3 rounded-lg border text-xs sm:text-sm font-medium bg-white shadow-sm"></div>
+  </div>
+
+  <!-- Área Principal (60% fundo branco #FFFFFF) -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: RESUMO E ARMADILHAS DA PROVA                                 -->
+    <!-- =================================================================== -->
+    <section id="section-resumo" class="tab-section space-y-8">
+      
+      <!-- Introdução e Campo de Busca -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-lineBorder">
+        <div class="space-y-1.5 max-w-2xl">
+          <h2 class="text-xl sm:text-2xl font-bold text-ink">Conteúdo Cobrado na Avaliação</h2>
+          <p class="text-sm text-inkMuted leading-relaxed">
+            A avaliação segue o formato de leitura e correção de código usado na AV1, aplicado agora sobre funções, escopo de variáveis, dicionários, listas, tratamento de exceções e métodos de texto.
+          </p>
+        </div>
+        <div class="w-full md:w-72">
+          <label for="summaryFilter" class="block text-xs font-medium text-inkSubtle mb-1">Filtrar por comando ou tema</label>
+          <input
+            id="summaryFilter"
+            type="text"
+            oninput="filterTopics()"
+            placeholder="Ex.: global, .get, append, strip"
+            class="w-full px-3 py-2 rounded-md bg-surface border border-lineStrong text-sm text-ink placeholder-inkSubtle focus:outline-none focus:border-accent focus:bg-white"
+          />
+        </div>
+      </div>
+
+      <!-- Grade dos 9 Tópicos da Apostila -->
+      <div id="topicsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- Tópico 01 -->
+        <article class="topic-card rounded-lg border border-lineBorder bg-white p-5 flex flex-col justify-between" data-tags="funcoes def parametros argumentos return none">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-inkSubtle">
+              <span>TÓPICO 01</span>
+              <span>def / return / None</span>
+            </div>
+            <h3 class="text-base font-bold text-ink">Funções: definição, parâmetros e retorno</h3>
+            <ul class="space-y-1.5 text-sm text-inkMuted leading-relaxed">
+              <li><strong class="text-ink">def:</strong> cria um bloco reutilizável. O código interno só roda quando a função é chamada pelo nome seguido de parênteses.</li>
+              <li><strong class="text-ink">Parâmetros:</strong> variáveis listadas entre parênteses na definição (<code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">def soma(a, b):</code>) que recebem os valores enviados na chamada.</li>
+              <li><strong class="text-ink">return:</strong> devolve um resultado para quem chamou a função e encerra a execução dela imediatamente. Sem <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">return</code>, a função devolve <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">None</code>.</li>
+            </ul>
+          </div>
+          <pre class="mt-4 p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs overflow-x-auto leading-relaxed"><code><span class="tok-kw">def</span> <span class="tok-fn">calcular_venda</span>(preco, quantidade):
+    total = preco * quantidade
+    <span class="tok-kw">return</span> total  <span class="tok-com"># Encerra e devolve o valor</span>
+
+valor = <span class="tok-fn">calcular_venda</span>(<span class="tok-num">15.0</span>, <span class="tok-num">2</span>)  <span class="tok-com"># valor = 30.0</span></code></pre>
+        </article>
+
+        <!-- Tópico 02 -->
+        <article class="topic-card rounded-lg border border-lineBorder bg-white p-5 flex flex-col justify-between" data-tags="escopo local global unboundlocalerror faturamento">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-inkSubtle">
+              <span>TÓPICO 02</span>
+              <span>local / global</span>
+            </div>
+            <h3 class="text-base font-bold text-ink">Escopo local, variável global e retorno</h3>
+            <ul class="space-y-1.5 text-sm text-inkMuted leading-relaxed">
+              <li><strong class="text-ink">Variável local:</strong> criada dentro de uma função. Existe apenas durante a execução desse bloco.</li>
+              <li><strong class="text-ink">Variável global:</strong> criada fora das funções. Pode ser lida dentro de qualquer função.</li>
+              <li><strong class="text-ink">Alteração com global:</strong> para modificar uma variável externa (<code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">faturamento += total</code>) dentro de uma função, é obrigatório declarar <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">global faturamento</code> antes. Caso contrário, ocorre <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">UnboundLocalError</code>.</li>
+            </ul>
+          </div>
+          <pre class="mt-4 p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs overflow-x-auto leading-relaxed"><code>faturamento = <span class="tok-num">0</span>  <span class="tok-com"># Variável global</span>
+
+<span class="tok-kw">def</span> <span class="tok-fn">registra_venda</span>(total):
+    <span class="tok-kw">global</span> faturamento  <span class="tok-com"># Autoriza alteração</span>
+    faturamento += total</code></pre>
+        </article>
+
+        <!-- Tópico 03 -->
+        <article class="topic-card rounded-lg border border-lineBorder bg-white p-5 flex flex-col justify-between" data-tags="dicionarios chave valor get items estoque keyerror">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-inkSubtle">
+              <span>TÓPICO 03</span>
+              <span>dict / .get() / .items()</span>
+            </div>
+            <h3 class="text-base font-bold text-ink">Dicionários: chave, valor, .get() e .items()</h3>
+            <ul class="space-y-1.5 text-sm text-inkMuted leading-relaxed">
+              <li><strong class="text-ink">Estrutura:</strong> armazena pares <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">chave: valor</code> entre chaves <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">{}</code>. O acesso é feito pela chave, não por posição numérica.</li>
+              <li><strong class="text-ink">.get(chave, padrao):</strong> consulta uma chave sem interromper o programa caso ela não exista, devolvendo o valor padrão (ou <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">None</code>).</li>
+              <li><strong class="text-ink">.items():</strong> devolve pares de chave e valor para serem percorridos juntos em um laço <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">for</code>.</li>
+            </ul>
+          </div>
+          <pre class="mt-4 p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs overflow-x-auto leading-relaxed"><code>estoque = {<span class="tok-str">"Caderno"</span>: {<span class="tok-str">"preco"</span>: <span class="tok-num">15.0</span>, <span class="tok-str">"quantidade"</span>: <span class="tok-num">20</span>}}
+estoque[<span class="tok-str">"Caneta"</span>] = {<span class="tok-str">"preco"</span>: <span class="tok-num">3.5</span>, <span class="tok-str">"quantidade"</span>: <span class="tok-num">50</span>}
+
+<span class="tok-kw">for</span> produto, dados <span class="tok-kw">in</span> estoque.<span class="tok-fn">items</span>():
+    <span class="tok-bi">print</span>(produto, dados[<span class="tok-str">"preco"</span>])</code></pre>
+        </article>
+
+        <!-- Tópico 04 -->
+        <article class="topic-card rounded-lg border border-lineBorder bg-white p-5 flex flex-col justify-between" data-tags="listas append len max indice colchetes">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-inkSubtle">
+              <span>TÓPICO 04</span>
+              <span>list / append / len / max</span>
+            </div>
+            <h3 class="text-base font-bold text-ink">Listas: índices, .append(), len() e max()</h3>
+            <ul class="space-y-1.5 text-sm text-inkMuted leading-relaxed">
+              <li><strong class="text-ink">Indexação:</strong> coleção ordenada entre colchetes <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">[]</code>. O primeiro item fica sempre na posição <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">0</code>.</li>
+              <li><strong class="text-ink">lista.append(x):</strong> insere o elemento <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">x</code> no final da lista.</li>
+              <li><strong class="text-ink">len(lista) e max(lista):</strong> funções nativas que devolvem, respectivamente, a quantidade de itens e o maior valor da lista.</li>
+            </ul>
+          </div>
+          <pre class="mt-4 p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs overflow-x-auto leading-relaxed"><code>edificio = [<span class="tok-str">"familia brito"</span>, <span class="tok-str">"familia moura"</span>]
+edificio.<span class="tok-fn">append</span>(<span class="tok-str">"manoel"</span>)
+<span class="tok-bi">print</span>(edificio[<span class="tok-num">0</span>])   <span class="tok-com"># "familia brito"</span>
+<span class="tok-bi">print</span>(<span class="tok-bi">len</span>(edificio)) <span class="tok-com"># 3</span></code></pre>
+        </article>
+
+        <!-- Tópico 05 -->
+        <article class="topic-card rounded-lg border border-lineBorder bg-white p-5 flex flex-col justify-between" data-tags="while for lacos repeticao contador acumulador loop">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-inkSubtle">
+              <span>TÓPICO 05</span>
+              <span>while / for</span>
+            </div>
+            <h3 class="text-base font-bold text-ink">Laços de repetição: while e for</h3>
+            <ul class="space-y-1.5 text-sm text-inkMuted leading-relaxed">
+              <li><strong class="text-ink">while:</strong> repete o bloco enquanto a condição permanecer verdadeira. Exige atualização da variável de controle (<code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">i += 1</code> ou <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">executando = False</code>) para não gerar loop infinito.</li>
+              <li><strong class="text-ink">for:</strong> percorre cada item de uma sequência (lista, string, <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">range()</code> ou <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">.items()</code>).</li>
+            </ul>
+          </div>
+          <pre class="mt-4 p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs overflow-x-auto leading-relaxed"><code>notas = []
+i = <span class="tok-num">1</span>
+<span class="tok-kw">while</span> i &lt;= <span class="tok-num">4</span>:
+    n = <span class="tok-bi">float</span>(<span class="tok-bi">input</span>(<span class="tok-str">"Nota: "</span>))
+    notas.<span class="tok-fn">append</span>(n)
+    i += <span class="tok-num">1</span>  <span class="tok-com"># Atualiza o contador</span></code></pre>
+        </article>
+
+        <!-- Tópico 06 -->
+        <article class="topic-card rounded-lg border border-lineBorder bg-white p-5 flex flex-col justify-between" data-tags="try except erro excecao valueerror int float">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-inkSubtle">
+              <span>TÓPICO 06</span>
+              <span>try / except</span>
+            </div>
+            <h3 class="text-base font-bold text-ink">Tratamento de erros com try e except</h3>
+            <ul class="space-y-1.5 text-sm text-inkMuted leading-relaxed">
+              <li><strong class="text-ink">Bloco try:</strong> executa instruções que podem falhar por entrada inválida do usuário (como digitar letras em <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">int()</code>).</li>
+              <li><strong class="text-ink">Bloco except:</strong> captura a falha sem encerrar o programa abruptamente, executando uma mensagem ou ação alternativa.</li>
+            </ul>
+          </div>
+          <pre class="mt-4 p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs overflow-x-auto leading-relaxed"><code><span class="tok-kw">try</span>:
+    idade = <span class="tok-bi">int</span>(<span class="tok-bi">input</span>(<span class="tok-str">"Qual a sua idade? "</span>))
+<span class="tok-kw">except</span> ValueError:
+    <span class="tok-bi">print</span>(<span class="tok-str">"Digite apenas números inteiros."</span>)</code></pre>
+        </article>
+
+        <!-- Tópico 07 -->
+        <article class="topic-card rounded-lg border border-lineBorder bg-white p-5 flex flex-col justify-between" data-tags="random modulo import randint choice">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-inkSubtle">
+              <span>TÓPICO 07</span>
+              <span>import random</span>
+            </div>
+            <h3 class="text-base font-bold text-ink">Módulos e sorteios com random</h3>
+            <ul class="space-y-1.5 text-sm text-inkMuted leading-relaxed">
+              <li><strong class="text-ink">import random:</strong> carrega o módulo de geração pseudoaleatória da biblioteca padrão.</li>
+              <li><strong class="text-ink">random.randint(a, b):</strong> sorteia um número inteiro no intervalo fechado de <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">a</code> até <code class="font-mono text-xs bg-surface px-1 py-0.5 rounded">b</code> (inclui ambos os extremos).</li>
+              <li><strong class="text-ink">random.choice(lista):</strong> devolve um item sorteado diretamente de dentro da lista.</li>
+            </ul>
+          </div>
+          <pre class="mt-4 p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs overflow-x-auto leading-relaxed"><code><span class="tok-kw">import</span> random
+
+dado = random.<span class="tok-fn">randint</span>(<span class="tok-num">1</span>, <span class="tok-num">6</span>)  <span class="tok-com"># Inclui 1 e 6</span>
+sorteado = random.<span class="tok-fn">choice</span>([<span class="tok-str">"Ana"</span>, <span class="tok-str">"Brito"</span>])</code></pre>
+        </article>
+
+        <!-- Tópico 08 -->
+        <article class="topic-card rounded-lg border border-lineBorder bg-white p-5 flex flex-col justify-between" data-tags="if elif else condicionais in not in comparacao">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-inkSubtle">
+              <span>TÓPICO 08</span>
+              <span>if / elif / else / in</span>
+            </div>
+            <h3 class="text-base font-bold text-ink">Estruturas condicionais: if, elif e else</h3>
+            <ul class="space-y-1.5 text-sm text-inkMuted leading-relaxed">
+              <li><strong class="text-ink">Avaliação sequencial:</strong> o Python testa de cima para baixo e executa somente o primeiro bloco cuja condição for verdadeira.</li>
+              <li><strong class="text-ink">Pertinência (in / not in):</strong> verifica se uma chave existe em um dicionário ou se um item está em uma lista.</li>
+            </ul>
+          </div>
+          <pre class="mt-4 p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs overflow-x-auto leading-relaxed"><code><span class="tok-kw">if</span> nome <span class="tok-kw">not in</span> estoque:
+    <span class="tok-bi">print</span>(<span class="tok-str">"Produto não encontrado."</span>)
+<span class="tok-kw">elif</span> qtd &lt;= <span class="tok-num">0</span>:
+    <span class="tok-bi">print</span>(<span class="tok-str">"Quantidade inválida!"</span>)
+<span class="tok-kw">else</span>:
+    <span class="tok-bi">print</span>(<span class="tok-str">"Venda autorizada."</span>)</code></pre>
+        </article>
+
+        <!-- Tópico 09 -->
+        <article class="topic-card rounded-lg border border-lineBorder bg-white p-5 flex flex-col justify-between md:col-span-2" data-tags="string strip title upper imutabilidade texto">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono text-inkSubtle">
+              <span>TÓPICO 09</span>
+              <span>.strip() / .title() / .upper()</span>
+            </div>
+            <h3 class="text-base font-bold text-ink">Métodos de string e imutabilidade</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <ul class="space-y-1.5 text-sm text-inkMuted leading-relaxed">
+                <li><strong class="text-ink">.strip():</strong> remove espaços em branco do início e do final da string.</li>
+                <li><strong class="text-ink">.title():</strong> converte a primeira letra de cada palavra para maiúscula.</li>
+                <li><strong class="text-ink">.upper():</strong> converte todos os caracteres para maiúsculas.</li>
+                <li><strong class="text-ink">Imutabilidade:</strong> strings não são alteradas no local. É necessário guardar o retorno em uma variável.</li>
+              </ul>
+              <pre class="p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs overflow-x-auto leading-relaxed"><code>nome = <span class="tok-bi">input</span>(<span class="tok-str">"Qual o seu nome? "</span>)
+nome.<span class="tok-fn">strip</span>().<span class="tok-fn">title</span>()        <span class="tok-com"># Não altera nome</span>
+nome = nome.<span class="tok-fn">strip</span>().<span class="tok-fn">title</span>() <span class="tok-com"># Salva o texto limpo</span></code></pre>
+            </div>
+          </div>
+        </article>
+
+      </div>
+
+      <!-- Tabela: 10 Erros Comuns em Prova -->
+      <div class="space-y-3 pt-4">
+        <div>
+          <h3 class="text-lg font-bold text-ink">10 Erros Comuns em Prova</h3>
+          <p class="text-sm text-inkMuted">Referência rápida para revisão de código em questões de identificação de falhas.</p>
+        </div>
+
+        <div class="overflow-x-auto rounded-lg border border-lineBorder">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-surface border-b border-lineBorder text-ink font-semibold">
+                <th class="py-3 px-4 w-12">#</th>
+                <th class="py-3 px-4">Trecho Incorreto</th>
+                <th class="py-3 px-4">O que acontece na execução</th>
+                <th class="py-3 px-4">Forma Correta</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-lineBorder bg-white">
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">01</td>
+                <td class="py-3 px-4 font-mono text-errText">faturamento += total</td>
+                <td class="py-3 px-4 text-inkMuted">Dentro de função sem declaração de escopo, gera <code class="font-mono text-xs">UnboundLocalError</code>.</td>
+                <td class="py-3 px-4 font-mono text-okText">global faturamento; faturamento += total</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">02</td>
+                <td class="py-3 px-4 font-mono text-errText">curso.strip().title()</td>
+                <td class="py-3 px-4 text-inkMuted">O retorno é descartado e a variável original permanece com espaços.</td>
+                <td class="py-3 px-4 font-mono text-okText">curso = curso.strip().title()</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">03</td>
+                <td class="py-3 px-4 font-mono text-errText">if opcao = "1":</td>
+                <td class="py-3 px-4 text-inkMuted">Uso de atribuição (<code class="font-mono text-xs">=</code>) em condição gera <code class="font-mono text-xs">SyntaxError</code>.</td>
+                <td class="py-3 px-4 font-mono text-okText">if opcao == "1":</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">04</td>
+                <td class="py-3 px-4 font-mono text-errText">if opcao == 1:</td>
+                <td class="py-3 px-4 text-inkMuted">Quando <code class="font-mono text-xs">opcao</code> vem de <code class="font-mono text-xs">input()</code> (tipo <code class="font-mono text-xs">str</code>), a comparação resulta sempre em <code class="font-mono text-xs">False</code>.</td>
+                <td class="py-3 px-4 font-mono text-okText">if opcao == "1":</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">05</td>
+                <td class="py-3 px-4 font-mono text-errText">def soma(a, b): print(a + b)</td>
+                <td class="py-3 px-4 text-inkMuted">Sem <code class="font-mono text-xs">return</code>, quem chama recebe <code class="font-mono text-xs">None</code> e falha ao usar o resultado em contas.</td>
+                <td class="py-3 px-4 font-mono text-okText">def soma(a, b): return a + b</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">06</td>
+                <td class="py-3 px-4 font-mono text-errText">for k, v in estoque:</td>
+                <td class="py-3 px-4 text-inkMuted">Iterar direto no dicionário entrega apenas as chaves, causando <code class="font-mono text-xs">ValueError</code> ao desempacotar.</td>
+                <td class="py-3 px-4 font-mono text-okText">for k, v in estoque.items():</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">07</td>
+                <td class="py-3 px-4 font-mono text-errText">estoque["Lápis"]</td>
+                <td class="py-3 px-4 text-inkMuted">Se a chave não existir no dicionário, interrompe o programa com <code class="font-mono text-xs">KeyError</code>.</td>
+                <td class="py-3 px-4 font-mono text-okText">estoque.get("Lápis", 0)</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">08</td>
+                <td class="py-3 px-4 font-mono text-errText">notas = [7, 8]; print(notas[2])</td>
+                <td class="py-3 px-4 text-inkMuted">Índices começam em <code class="font-mono text-xs">0</code> (0 e 1). Índice <code class="font-mono text-xs">2</code> dispara <code class="font-mono text-xs">IndexError</code>.</td>
+                <td class="py-3 px-4 font-mono text-okText">print(notas[1])</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">09</td>
+                <td class="py-3 px-4 font-mono text-errText">random.randint(1, 5)</td>
+                <td class="py-3 px-4 text-inkMuted">Para simular um dado de 6 lados, exclui o número 6, pois os extremos são inclusivos.</td>
+                <td class="py-3 px-4 font-mono text-okText">random.randint(1, 6)</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-mono text-inkSubtle">10</td>
+                <td class="py-3 px-4 font-mono text-errText">executar_sistema</td>
+                <td class="py-3 px-4 text-inkMuted">Referencia a função sem invocá-la; o programa encerra sem executar nada.</td>
+                <td class="py-3 px-4 font-mono text-okText">executar_sistema()</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: JOGO DOS 7 ERROS (MÉTODO AV1 APLICADO À AV2)                 -->
+    <!-- =================================================================== -->
+    <section id="section-erros" class="tab-section hidden space-y-6">
+      
+      <!-- Cabeçalho e Seletor de Fase -->
+      <div class="rounded-lg bg-surface border border-lineBorder p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="text-xl font-bold text-ink">Jogo dos 7 Erros — Método AV1 Aplicado à AV2</h2>
+          <p class="text-sm text-inkMuted">
+            Cada código contém <strong>7 linhas com defeito</strong>. Clique sobre uma linha suspeita para diagnosticar o erro e aplicar a correção.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button onclick="selectBugPhase(0)" id="phaseBtn-0" class="px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-accent text-white transition-colors">
+            Fase 1: Gestão Fácil (<span id="phaseCount-0">0</span>/7)
+          </button>
+          <button onclick="selectBugPhase(1)" id="phaseBtn-1" class="px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-white text-inkMuted border border-lineStrong hover:text-ink transition-colors">
+            Fase 2: Listas e While (<span id="phaseCount-1">0</span>/7)
+          </button>
+          <button onclick="selectBugPhase(2)" id="phaseBtn-2" class="px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-white text-inkMuted border border-lineStrong hover:text-ink transition-colors">
+            Fase 3: Try, Random e Quiz (<span id="phaseCount-2">0</span>/7)
+          </button>
+        </div>
+      </div>
+
+      <!-- Layout Editor + Painel de Diagnóstico -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Bloco do Código (7 colunas) -->
+        <div class="lg:col-span-7 rounded-lg border border-lineBorder bg-white overflow-hidden">
+          <div class="bg-surface px-4 py-2.5 border-b border-lineBorder flex items-center justify-between">
+            <span id="bugFileLabel" class="font-mono text-xs font-semibold text-ink">func01_revisao.py</span>
+            <button onclick="resetCurrentPhase()" class="px-2.5 py-1 rounded text-xs font-medium bg-white border border-lineStrong text-inkMuted hover:text-ink transition-colors">
+              Reiniciar fase
+            </button>
+          </div>
+
+          <div id="bugLinesWrapper" class="py-2 font-mono text-xs sm:text-[13px] leading-6 overflow-x-auto select-none">
+            <!-- Linhas geradas via JS -->
+          </div>
+        </div>
+
+        <!-- Painel Lateral de Diagnóstico (5 colunas) -->
+        <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-32">
+          
+          <!-- Progresso da Fase -->
+          <div class="rounded-lg border border-lineBorder bg-surface p-4 space-y-2.5">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <span id="bugPhaseTitle" class="font-bold text-ink">Fase 1: Sistema Comercial Gestão Fácil</span>
+              <span id="bugPhaseScore" class="font-mono font-bold text-accent">0 / 7</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-white border border-lineBorder overflow-hidden">
+              <div id="bugPhaseBar" class="h-full bg-accent transition-all duration-200" style="width: 0%"></div>
+            </div>
+            <p id="bugPhaseSubtitle" class="text-xs text-inkMuted leading-relaxed"></p>
+          </div>
+
+          <!-- Painel de Inspeção da Linha Clicada -->
+          <div id="bugInspectorCard" class="rounded-lg border border-lineBorder bg-white p-5">
+            <p class="text-sm font-semibold text-ink">Nenhuma linha selecionada</p>
+            <p class="text-xs text-inkMuted mt-1 leading-relaxed">
+              Clique em qualquer linha do código à esquerda para verificar se há erro de sintaxe, escopo ou lógica.
+            </p>
+          </div>
+
+          <!-- Histórico de Correções da Fase -->
+          <div class="rounded-lg border border-lineBorder bg-surface p-4 space-y-2.5">
+            <h3 class="text-xs font-mono font-semibold uppercase tracking-wider text-inkSubtle">Correções aplicadas nesta fase</h3>
+            <ul id="bugHistoryList" class="space-y-2 text-xs text-inkMuted">
+              <li class="text-inkSubtle">Nenhuma correção registrada até o momento.</li>
+            </ul>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: SIMULADO OBJETIVO (15 QUESTÕES)                              -->
+    <!-- =================================================================== -->
+    <section id="section-simulado" class="tab-section hidden space-y-6">
+      
+      <div class="rounded-lg bg-surface border border-lineBorder p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="text-xl font-bold text-ink">Simulado Objetivo — 15 Questões</h2>
+          <p class="text-sm text-inkMuted">
+            Questões de saída de código, escopo global, dicionários, listas, strings, laços while, try/except e random.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 shrink-0">
+          <div class="text-right">
+            <div class="text-xs text-inkSubtle">Acertos</div>
+            <div id="quizScoreBox" class="text-lg font-mono font-bold text-accent">0 / 15</div>
+          </div>
+          <button onclick="resetAllQuiz()" class="px-3.5 py-2 rounded-md bg-white border border-lineStrong text-xs font-semibold text-inkMuted hover:text-ink transition-colors">
+            Reiniciar simulado
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Progresso -->
+      <div class="w-full h-2 rounded-full bg-surface border border-lineBorder overflow-hidden">
+        <div id="quizProgressFill" class="h-full bg-accent transition-all duration-200" style="width: 0%"></div>
+      </div>
+
+      <!-- Lista de Questões -->
+      <div id="quizListWrapper" class="space-y-5">
+        <!-- Renderizado via JS -->
+      </div>
+
+      <!-- Painel Final de Desempenho -->
+      <div id="quizSummaryPanel" class="hidden rounded-lg border border-accent bg-accentTint p-6 space-y-3">
+        <h3 id="quizSummaryTitle" class="text-lg font-bold text-ink">Resultado do Simulado</h3>
+        <p id="quizSummaryText" class="text-sm text-inkMuted leading-relaxed"></p>
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button id="btnRetryMissed" onclick="retryMissedQuestions()" class="px-4 py-2 rounded-md bg-accent hover:bg-accentHover text-white text-xs sm:text-sm font-semibold transition-colors">
+            Refazer apenas as questões erradas
+          </button>
+          <button onclick="resetAllQuiz()" class="px-4 py-2 rounded-md bg-white border border-lineStrong text-ink text-xs sm:text-sm font-semibold hover:bg-surface transition-colors">
+            Refazer todas as 15 questões
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 4: TESTE DE MESA PASSO A PASSO                                  -->
+    <!-- =================================================================== -->
+    <section id="section-mesa" class="tab-section hidden space-y-6">
+      
+      <div class="rounded-lg bg-surface border border-lineBorder p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="text-xl font-bold text-ink">Teste de Mesa Passo a Passo</h2>
+          <p class="text-sm text-inkMuted">
+            Acompanhe a linha em execução, o estado das variáveis na memória e a saída impressa no terminal.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <button onclick="selectTraceProgram(0)" id="traceProgBtn-0" class="px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-accent text-white transition-colors">
+            Código 1: Venda e Faturamento (func01.py)
+          </button>
+          <button onclick="selectTraceProgram(1)" id="traceProgBtn-1" class="px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-white text-inkMuted border border-lineStrong hover:text-ink transition-colors">
+            Código 2: Lista de Notas com While (exemplo2av2.py)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- Janela de Código com Controles (7 colunas) -->
+        <div class="lg:col-span-7 rounded-lg border border-lineBorder bg-white overflow-hidden">
+          <div class="bg-surface px-4 py-2.5 border-b border-lineBorder flex flex-wrap items-center justify-between gap-2">
+            <span id="traceFileTitle" class="font-mono text-xs font-semibold text-ink">func01.py</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="stepTrace(-1)" id="btnPrevStep" class="px-2.5 py-1 rounded bg-white border border-lineStrong text-xs font-semibold text-ink disabled:opacity-40 hover:bg-surface transition-colors">
+                Passo anterior
+              </button>
+              <span id="traceStepBadge" class="font-mono text-xs font-semibold text-accent px-2">1 / 11</span>
+              <button onclick="stepTrace(1)" id="btnNextStep" class="px-2.5 py-1 rounded bg-accent hover:bg-accentHover text-xs font-semibold text-white disabled:opacity-40 transition-colors">
+                Próximo passo
+              </button>
+              <button onclick="resetTrace()" class="px-2.5 py-1 rounded bg-white border border-lineStrong text-xs font-medium text-inkMuted hover:text-ink transition-colors">
+                Reiniciar
+              </button>
+            </div>
+          </div>
+
+          <div id="traceCodeLines" class="py-2 font-mono text-xs sm:text-[13px] leading-6 overflow-x-auto">
+            <!-- Linhas geradas via JS -->
+          </div>
+        </div>
+
+        <!-- Painel de Memória e Terminal (5 colunas) -->
+        <div class="lg:col-span-5 space-y-4">
+          
+          <!-- Explicação da Instrução Atual -->
+          <div class="rounded-lg border border-accent bg-accentTint p-4 space-y-1.5">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="font-bold text-accent">INSTRUÇÃO ATUAL</span>
+              <span id="traceActiveLineLabel" class="text-ink font-semibold">Linha 01</span>
+            </div>
+            <p id="traceStepNote" class="text-xs sm:text-sm text-ink leading-relaxed"></p>
+          </div>
+
+          <!-- Tabela de Variáveis na Memória -->
+          <div class="rounded-lg border border-lineBorder bg-white overflow-hidden">
+            <div class="bg-surface px-4 py-2.5 border-b border-lineBorder">
+              <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-ink">Estado das Variáveis na Memória</h3>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse font-mono text-xs">
+                <thead>
+                  <tr class="bg-surface/60 border-b border-lineBorder text-inkSubtle">
+                    <th class="py-2 px-3">Identificador</th>
+                    <th class="py-2 px-3">Escopo</th>
+                    <th class="py-2 px-3">Valor Armazenado</th>
+                  </tr>
+                </thead>
+                <tbody id="traceVarsTable" class="divide-y divide-lineBorder">
+                  <!-- Variáveis geradas via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Saída Acumulada no Terminal -->
+          <div class="rounded-lg border border-lineBorder bg-surface p-4 space-y-2">
+            <div class="text-xs font-mono font-bold uppercase tracking-wider text-inkSubtle">Saída no Terminal (print)</div>
+            <pre id="traceTerminalBox" class="p-3 rounded bg-white border border-lineBorder font-mono text-xs text-ink whitespace-pre-wrap min-h-[76px] leading-relaxed"></pre>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-surface border-t border-lineBorder py-5 mt-12">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-inkSubtle">
+      <span>Guia de Estudo — Programação em Python (AV2)</span>
+      <span>Baseado nos arquivos: explicacao_funcoes_python.pdf, func01.py, av2teste.py, exemplo1av2.py, exemplo2av2.py e quiz.py</span>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT                                                            -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // UTILITÁRIOS GERAIS
+    // -----------------------------------------------------------------------
+    let toastTimer = null;
+    function showNotice(text, kind = 'neutral') {
+      const box = document.getElementById('feedbackBanner');
+      const inner = document.getElementById('feedbackBannerInner');
+      box.classList.remove('hidden');
+
+      if (kind === 'ok') {
+        inner.className = 'px-4 py-3 rounded-lg border border-okText bg-okBg text-okText text-xs sm:text-sm font-medium shadow-sm';
+      } else if (kind === 'err') {
+        inner.className = 'px-4 py-3 rounded-lg border border-errText bg-errBg text-errText text-xs sm:text-sm font-medium shadow-sm';
+      } else {
+        inner.className = 'px-4 py-3 rounded-lg border border-lineStrong bg-white text-ink text-xs sm:text-sm font-medium shadow-sm';
+      }
+
+      inner.textContent = text;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3400);
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function highlightPython(line) {
+      if (!line) return '&nbsp;';
+      let out = escapeHtml(line);
+      out = out.replace(/(#.*)$/g, '<span class="tok-com">$1</span>');
+      out = out.replace(/(".*?"|'.*?')/g, '<span class="tok-str">$1</span>');
+      out = out.replace(/\b(def|return|global|if|elif|else|while|for|in|not|and|or|try|except|import|from|break|True|False|None)\b/g, '<span class="tok-kw">$1</span>');
+      out = out.replace(/\b(print|input|int|float|len|max|round|list|range)\b/g, '<span class="tok-bi">$1</span>');
+      return out;
+    }
+
+    // -----------------------------------------------------------------------
+    // NAVEGAÇÃO ENTRE ABAS
+    // -----------------------------------------------------------------------
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById('section-' + tabName).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('border-accent', 'text-accent', 'font-semibold');
+        btn.classList.add('border-transparent', 'text-inkMuted', 'font-medium');
+      });
+
+      const activeBtn = document.getElementById('tab-' + tabName);
+      activeBtn.classList.add('border-accent', 'text-accent', 'font-semibold');
+      activeBtn.classList.remove('border-transparent', 'text-inkMuted', 'font-medium');
+    }
+
+    // -----------------------------------------------------------------------
+    // ABA 1: FILTRO DO RESUMO
+    // -----------------------------------------------------------------------
+    function filterTopics() {
+      const q = document.getElementById('summaryFilter').value.toLowerCase().trim();
+      document.querySelectorAll('.topic-card').forEach(card => {
+        const text = card.innerText.toLowerCase();
+        const tags = (card.getAttribute('data-tags') || '').toLowerCase();
+        card.classList.toggle('hidden', !(text.includes(q) || tags.includes(q)));
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // ABA 2: JOGO DOS 7 ERROS (3 FASES = 21 ERROS)
+    // -----------------------------------------------------------------------
+    const bugPhases = [
+      {
+        title: "Fase 1: Sistema Comercial Gestão Fácil",
+        fileName: "func01_revisao.py",
+        subtitle: "Contém 7 defeitos extraídos de situações reais do arquivo func01.py: escopo global, métodos de string, return dentro de laço, operador in, comparação, conversão e validação de estoque.",
+        lines: [
+          { num: 1,  code: 'estoque = {"Caderno": {"preco": 15.0, "quantidade": 20}}', validReason: "Dicionário aninhado válido com chave string e valores numéricos.", bug: null },
+          { num: 2,  code: 'faturamento = 0', validReason: "Inicialização válida de variável numérica no escopo global.", bug: null },
+          { num: 3,  code: '', bug: null },
+          { num: 4,  code: 'def consultar_produtos():', validReason: "Assinatura de função válida com def, nome, parênteses e dois-pontos.", bug: null },
+          { num: 5,  code: '    for produto, dados in estoque.items():', validReason: "Uso correto de .items() para obter chave e valor do dicionário.", bug: null },
+          { num: 6,  code: '        print(produto, dados["preco"])', validReason: "Acesso válido à chave interna 'preco' do dicionário.", bug: null },
+          { num: 7,  code: '        return',
+            bug: {
+              fixedCode: '    # Fim da listagem após percorrer todo o estoque',
+              question: 'Qual falha ocorre ao manter o comando return na linha 07 (indentado dentro do for)?',
+              options: [
+                'O return interrompe a função já na primeira volta do laço, exibindo apenas 1 produto',
+                'O comando return não pode ser usado em funções sem parâmetros',
+                'A indentação de 8 espaços gera SyntaxError dentro de laços for'
+              ],
+              correct: 0,
+              explanation: 'Assim que o Python executa return, a função termina imediatamente. Dentro do for, isso impede que os demais produtos do estoque sejam exibidos.'
+            }
+          },
+          { num: 8,  code: '', bug: null },
+          { num: 9,  code: 'def cadastrar_produto():', validReason: "Declaração de função válida.", bug: null },
+          { num: 10, code: '    nome = input("Nome: ")', validReason: "Leitura de entrada de texto com input() válida.", bug: null },
+          { num: 11, code: '    nome.strip().title()',
+            bug: {
+              fixedCode: '    nome = nome.strip().title()',
+              question: 'Por que a instrução da linha 11 não limpa nem formata o texto digitado?',
+              options: [
+                'Strings são imutáveis: .strip().title() devolve uma nova string que precisa ser atribuída a nome',
+                'O método .title() só funciona se o texto estiver em letras maiúsculas',
+                'Não é possível encadear dois métodos de string na mesma linha'
+              ],
+              correct: 0,
+              explanation: 'Métodos de string não alteram o objeto original na memória. Sem a atribuição (nome = nome.strip().title()), o resultado é descartado.'
+            }
+          },
+          { num: 12, code: '    if nome not in estoque:',
+            bug: {
+              fixedCode: '    if nome in estoque:',
+              question: 'Observe as linhas 12 e 13 no cadastro de um novo produto. Qual é o erro lógico na linha 12?',
+              options: [
+                'O operador está invertido: deveria verificar "if nome in estoque:" para impedir cadastro duplicado',
+                'Dicionários não aceitam o operador in para verificar chaves',
+                'Faltou converter nome para lista antes da comparação'
+              ],
+              correct: 0,
+              explanation: 'A mensagem "Produto já cadastrado" só deve aparecer quando o nome já existe no dicionário (if nome in estoque:).'
+            }
+          },
+          { num: 13, code: '        print("Produto já cadastrado.")', validReason: "Exibição de mensagem de aviso válida.", bug: null },
+          { num: 14, code: '        return', validReason: "Retorno antecipado válido para encerrar o cadastro duplicado.", bug: null },
+          { num: 15, code: '    preco = input("Preço: ")',
+            bug: {
+              fixedCode: '    preco = float(input("Preço: "))',
+              question: 'O que acontece posteriormente ao calcular total = preco * quantidade se preco for lido como na linha 15?',
+              options: [
+                'input() devolve texto (str); sem float(), multiplicar str por int repete o texto em vez de calcular valor',
+                'input() só aceita números inteiros por padrão',
+                'A variável preco precisa ser declarada como global antes de receber input()'
+              ],
+              correct: 0,
+              explanation: 'input() sempre devolve uma string. Para valores monetários, é necessário converter a entrada com float(input(...)).'
+            }
+          },
+          { num: 16, code: '    qtd = int(input("Quantidade: "))', validReason: "Conversão explícita de entrada para inteiro com int().", bug: null },
+          { num: 17, code: '    estoque[nome] = {"preco": preco, "quantidade": qtd}', validReason: "Inserção válida de nova chave no dicionário estoque.", bug: null },
+          { num: 18, code: '', bug: null },
+          { num: 19, code: 'def registra_venda(nome, qtd):', validReason: "Função com dois parâmetros definidos corretamente.", bug: null },
+          { num: 20, code: '    if qtd < estoque[nome]["quantidade"]:',
+            bug: {
+              fixedCode: '    if qtd > estoque[nome]["quantidade"]:',
+              question: 'Analise a linha 20 junto com a mensagem da linha 21. Qual é o defeito na condição?',
+              options: [
+                'O sinal está invertido (<): acusa estoque insuficiente quando a quantidade pedida é menor que o estoque',
+                'Não é possível comparar um parâmetro com o valor de um dicionário',
+                'Deveria usar = em vez de <'
+              ],
+              correct: 0,
+              explanation: 'O estoque é insuficiente quando o cliente pede mais unidades do que existem disponíveis (qtd > estoque[nome]["quantidade"]).'
+            }
+          },
+          { num: 21, code: '        print("Estoque insuficiente!")', validReason: "Instrução de saída válida.", bug: null },
+          { num: 22, code: '        return', validReason: "Encerra a venda caso o estoque seja insuficiente.", bug: null },
+          { num: 23, code: '    total = estoque[nome]["preco"] * qtd', validReason: "Cálculo válido do valor total da venda.", bug: null },
+          { num: 24, code: '    estoque[nome]["quantidade"] -= qtd', validReason: "Subtração e atualização correta da quantidade em estoque.", bug: null },
+          { num: 25, code: '    faturamento += total',
+            bug: {
+              fixedCode: '    global faturamento; faturamento += total',
+              question: 'Qual exceção ocorre na linha 25 ao tentar somar total à variável externa faturamento?',
+              options: [
+                'UnboundLocalError, porque faltou declarar "global faturamento" antes de modificar a variável global',
+                'KeyError, porque faturamento não faz parte do dicionário estoque',
+                'ZeroDivisionError por somar valores de tipos diferentes'
+              ],
+              correct: 0,
+              explanation: 'Para alterar uma variável definida fora da função (faturamento += total), o Python exige a declaração "global faturamento".'
+            }
+          },
+          { num: 26, code: '', bug: null },
+          { num: 27, code: 'op = input("1-Listar 2-Cadastrar: ")', validReason: "Leitura da opção do menu como string.", bug: null },
+          { num: 28, code: 'if op = "1":',
+            bug: {
+              fixedCode: 'if op == "1":',
+              question: 'Qual erro de sintaxe impede o arquivo de executar na linha 28?',
+              options: [
+                'Uso de atribuição (=) dentro do if em vez do operador de igualdade (==)',
+                'Faltou converter "1" para inteiro',
+                'O bloco if não aceita strings como condição'
+              ],
+              correct: 0,
+              explanation: 'Comparações de igualdade em estruturas condicionais exigem dois sinais de igual (==).'
+            }
+          },
+          { num: 29, code: '    consultar_produtos()', validReason: "Chamada válida da função consultar_produtos().", bug: null }
+        ]
+      },
+      {
+        title: "Fase 2: Listas, Índices e Laço While",
+        fileName: "notas_listas_revisao.py",
+        subtitle: "Contém 7 defeitos baseados em av2teste.py, exemplo1av2.py e exemplo2av2.py: índice fora de alcance, loop infinito, uso incorreto de append, acumulador, precedência matemática, dicionário sem .get e tipo str em cálculo.",
+        lines: [
+          { num: 1,  code: 'edificio = ["familia brito", "familia moura", "manoel"]', validReason: "Lista válida com 3 elementos (índices 0, 1 e 2).", bug: null },
+          { num: 2,  code: 'print(edificio[3])',
+            bug: {
+              fixedCode: 'print(edificio[2])',
+              question: 'Por que a linha 02 interrompe o programa com IndexError?',
+              options: [
+                'A lista tem 3 itens (índices 0, 1 e 2); o índice 3 está fora do intervalo válido',
+                'Listas de strings não permitem acesso por índice numérico',
+                'Deveria usar chaves edificio{3} em vez de colchetes'
+              ],
+              correct: 0,
+              explanation: 'Como a contagem de índices começa em 0, uma lista com 3 elementos possui apenas os índices 0, 1 e 2.'
+            }
+          },
+          { num: 3,  code: '', bug: null },
+          { num: 4,  code: 'notas = []', validReason: "Inicialização válida de lista vazia.", bug: null },
+          { num: 5,  code: 'soma = 0', validReason: "Inicialização válida do acumulador numérico.", bug: null },
+          { num: 6,  code: 'i = 1', validReason: "Inicialização válida do contador do laço.", bug: null },
+          { num: 7,  code: '', bug: null },
+          { num: 8,  code: 'while i <= 4:',
+            bug: {
+              fixedCode: 'while i <= 4:  # Contador i += 1 adicionado no final do bloco',
+              question: 'Observe todo o bloco do while (linhas 08 a 11). O que acontece ao executar esse laço?',
+              options: [
+                'Loop infinito: a variável i nunca é incrementada (falta i += 1 dentro do while)',
+                'O laço executa apenas 1 vez porque notas começa vazia',
+                'SyntaxError porque while não aceita operador <='
+              ],
+              correct: 0,
+              explanation: 'Como i permanece igual a 1 em todas as voltas, a condição i <= 4 nunca se torna falsa. É obrigatório incluir i += 1 dentro do bloco.'
+            }
+          },
+          { num: 9,  code: '    n = float(input("Nota: "))', validReason: "Conversão válida da entrada para ponto flutuante.", bug: null },
+          { num: 10, code: '    notas = notas.append(n)',
+            bug: {
+              fixedCode: '    notas.append(n)',
+              question: 'Qual é o efeito colateral grave de escrever "notas = notas.append(n)" na linha 10?',
+              options: [
+                'O método .append() altera a lista no local e devolve None, fazendo notas virar None',
+                'O método .append() exige dois argumentos',
+                'A variável n é apagada após ser inserida na lista'
+              ],
+              correct: 0,
+              explanation: 'Métodos de lista como .append() modificam a própria lista e retornam None. Atribuir esse retorno destrói a referência da lista.'
+            }
+          },
+          { num: 11, code: '    soma = n',
+            bug: {
+              fixedCode: '    soma += n',
+              question: 'Qual erro lógico ocorre na linha 11 ao contabilizar as 4 notas?',
+              options: [
+                'Sobrescreve soma a cada volta em vez de acumular os valores com soma += n',
+                'A variável soma deveria ser uma lista',
+                'Não é possível somar float com int'
+              ],
+              correct: 0,
+              explanation: 'Com "soma = n", apenas a última nota digitada fica guardada. Para somar todas as notas, usa-se o acumulador "soma += n".'
+            }
+          },
+          { num: 12, code: '', bug: null },
+          { num: 13, code: 'media = soma + 1 / 4',
+            bug: {
+              fixedCode: 'media = (soma + 1) / 4',
+              question: 'Considerando um bônus de 1 ponto antes da divisão por 4, qual é o erro matemático na linha 13?',
+              options: [
+                'Por precedência de operadores, 1 / 4 é dividido antes da soma; faltam parênteses em (soma + 1) / 4',
+                'O operador / realiza apenas divisão inteira em Python',
+                'Não é permitido usar números literais junto com variáveis'
+              ],
+              correct: 0,
+              explanation: 'A divisão tem prioridade sobre a adição. Sem parênteses, o Python calcula soma + 0.25 em vez de dividir o total por 4.'
+            }
+          },
+          { num: 14, code: 'print("Maior nota:", max(notas))', validReason: "Uso correto da função nativa max(notas).", bug: null },
+          { num: 15, code: '', bug: null },
+          { num: 16, code: 'aluno = {"nome": "Ana", "idade": "19"}', validReason: "Dicionário válido com chaves e valores string.", bug: null },
+          { num: 17, code: 'print(aluno["curso"])',
+            bug: {
+              fixedCode: 'print(aluno.get("curso", "Não informado"))',
+              question: 'O que acontece na linha 17 ao acessar aluno["curso"], sendo que essa chave não existe no dicionário?',
+              options: [
+                'O programa é interrompido com KeyError; deveria usar aluno.get("curso", "Não informado")',
+                'O Python imprime None automaticamente sem erro',
+                'A chave "curso" é criada automaticamente com valor vazio'
+              ],
+              correct: 0,
+              explanation: 'O acesso direto por colchetes dispara KeyError para chaves inexistentes. O método .get() evita a falha e devolve um valor padrão.'
+            }
+          },
+          { num: 18, code: 'ano_nascimento = 2026 - aluno["idade"]',
+            bug: {
+              fixedCode: 'ano_nascimento = 2026 - int(aluno["idade"])',
+              question: 'Por que a subtração da linha 18 falha com TypeError?',
+              options: [
+                'O valor de aluno["idade"] é uma string ("19") e não pode ser subtraído de um int sem conversão int()',
+                'Não é possível fazer contas usando valores guardados em dicionários',
+                'A variável ano_nascimento precisa ser declarada como float'
+              ],
+              correct: 0,
+              explanation: 'Como "19" está entre aspas no dicionário, é do tipo str. Subtrair int por str gera TypeError; é preciso converter com int().'
+            }
+          }
+        ]
+      },
+      {
+        title: "Fase 3: Try/Except, Random e Tkinter",
+        fileName: "quiz_sorteio_revisao.py",
+        subtitle: "Contém 7 defeitos inspirados no arquivo quiz.py e na apostila: limites do randint, sintaxe de except, comparação com =, normalização de entrada, índice de lista, return antecipado e ordem de chamada de função.",
+        lines: [
+          { num: 1,  code: 'import random', validReason: "Importação válida do módulo random.", bug: null },
+          { num: 2,  code: '', bug: null },
+          { num: 3,  code: 'perguntas = [', validReason: "Abertura válida de lista de dicionários.", bug: null },
+          { num: 4,  code: '    {"pergunta": "Comando de saída?", "resposta": "PRINT"},', validReason: "Primeiro item da lista (índice 0).", bug: null },
+          { num: 5,  code: '    {"pergunta": "Operador de igualdade?", "resposta": "=="}', validReason: "Segundo item da lista (índice 1).", bug: null },
+          { num: 6,  code: ']', validReason: "Fechamento válido da lista.", bug: null },
+          { num: 7,  code: '', bug: null },
+          { num: 8,  code: 'sorteio = random.randint(0, 2)',
+            bug: {
+              fixedCode: 'sorteio = random.randint(0, 1)',
+              question: 'Se sorteio será usado como índice da lista perguntas (que tem 2 itens), qual é o problema na linha 08?',
+              options: [
+                'randint(0, 2) inclui o 2, o que gera IndexError quando sorteado para uma lista de 2 elementos',
+                'randint não aceita o número 0 como limite inicial',
+                'Deveria usar random.choice(0, 1)'
+              ],
+              correct: 0,
+              explanation: 'Como randint(a, b) inclui ambos os extremos, randint(0, 2) pode devolver 2. Para 2 itens (índices 0 e 1), o limite deve ser randint(0, 1).'
+            }
+          },
+          { num: 9,  code: 'iniciar_quiz()',
+            bug: {
+              fixedCode: '# Chamada movida para o final do arquivo, após def iniciar_quiz():',
+              question: 'Por que chamar iniciar_quiz() na linha 09 gera NameError?',
+              options: [
+                'O Python lê o arquivo de cima para baixo: a função está sendo chamada antes de ser definida com def',
+                'Funções sem parâmetros não podem ser chamadas fora de um laço while',
+                'Faltou importar iniciar_quiz do módulo random'
+              ],
+              correct: 0,
+              explanation: 'Em Python, a definição da função (def) precisa ser executada antes de qualquer chamada a ela.'
+            }
+          },
+          { num: 10, code: '', bug: null },
+          { num: 11, code: 'def iniciar_quiz():', validReason: "Definição válida da função.", bug: null },
+          { num: 12, code: '    pontos = 0', validReason: "Inicialização válida da pontuação local.", bug: null },
+          { num: 13, code: '    try:', validReason: "Abertura válida do bloco try.", bug: null },
+          { num: 14, code: '        idx = int(input("Escolha 0 ou 1: "))', validReason: "Leitura e conversão para inteiro.", bug: null },
+          { num: 15, code: '    except ValueError',
+            bug: {
+              fixedCode: '    except ValueError:',
+              question: 'Qual erro de sintaxe impede o funcionamento do tratamento de exceção na linha 15?',
+              options: [
+                'Faltam os dois-pontos (:) no final da linha "except ValueError:"',
+                'A palavra ValueError deve ser escrita entre aspas',
+                'O bloco except deve ficar fora da indentação da função'
+              ],
+              correct: 0,
+              explanation: 'Assim como try, if e def, a cláusula except exige dois-pontos (:) no final do cabeçalho.'
+            }
+          },
+          { num: 16, code: '        idx = 0', validReason: "Valor padrão seguro caso ocorra erro de conversão.", bug: null },
+          { num: 17, code: '', bug: null },
+          { num: 18, code: '    atual = perguntas[2]',
+            bug: {
+              fixedCode: '    atual = perguntas[idx]',
+              question: 'Observe a linha 18. Por que ela sempre falha independentemente do que o usuário digitou em idx?',
+              options: [
+                'Usa o índice fixo 2 (que não existe na lista de 2 itens) em vez da variável idx',
+                'Dicionários dentro de listas não podem ser acessados por colchetes',
+                'Faltou usar .append(idx)'
+              ],
+              correct: 0,
+              explanation: 'Além de ignorar a escolha idx do usuário, o índice 2 ultrapassa o tamanho da lista perguntas (índices 0 e 1), gerando IndexError.'
+            }
+          },
+          { num: 19, code: '    resp = input(atual["pergunta"] + " ")', validReason: "Leitura válida da resposta do usuário.", bug: null },
+          { num: 20, code: '    if resp == atual["resposta"]:',
+            bug: {
+              fixedCode: '    if resp.strip().upper() == atual["resposta"]:',
+              question: 'Na linha 04, a resposta esperada é "PRINT" (maiúscula). O que ocorre se o usuário digitar "print" ou " print " na linha 20?',
+              options: [
+                'A comparação falha porque faltou normalizar a entrada com resp.strip().upper()',
+                'O Python ignora diferenças entre maiúsculas e minúsculas automaticamente',
+                'O operador == não funciona para comparar strings vindas de dicionários'
+              ],
+              correct: 0,
+              explanation: 'Comparações de string em Python diferenciam maiúsculas, minúsculas e espaços. Usar .strip().upper() garante a padronização.'
+            }
+          },
+          { num: 21, code: '        return pontos',
+            bug: {
+              fixedCode: '        pontos += 1; return pontos',
+              question: 'Qual falha lógica existe na ordem das instruções entre as linhas 21 e 22?',
+              options: [
+                'O return na linha 21 encerra a função antes de executar pontos += 1 na linha 22',
+                'A variável pontos não pode ser retornada dentro de um bloco if',
+                'Deveria usar print(pontos) no lugar de return'
+              ],
+              correct: 0,
+              explanation: 'Qualquer código escrito abaixo de um return no mesmo bloco torna-se inalcançável, pois a função encerra no instante em que encontra o return.'
+            }
+          },
+          { num: 22, code: '        pontos += 1', validReason: "Incremento da pontuação (alcançável após corrigir a linha 21).", bug: null }
+        ]
+      }
+    ];
+
+    let activePhaseIdx = 0;
+    let fixedLinesByPhase = [new Set(), new Set(), new Set()];
+    let inspectedLineNum = null;
+
+    function syncHeaderCounters() {
+      const totalFixed = fixedLinesByPhase[0].size + fixedLinesByPhase[1].size + fixedLinesByPhase[2].size;
+      document.getElementById('headerBugCount').textContent = `${totalFixed}/21`;
+      document.getElementById('phaseCount-0').textContent = fixedLinesByPhase[0].size;
+      document.getElementById('phaseCount-1').textContent = fixedLinesByPhase[1].size;
+      document.getElementById('phaseCount-2').textContent = fixedLinesByPhase[2].size;
+
+      const phaseFixed = fixedLinesByPhase[activePhaseIdx].size;
+      document.getElementById('bugPhaseScore').textContent = `${phaseFixed} / 7`;
+      document.getElementById('bugPhaseBar').style.width = `${(phaseFixed / 7) * 100}%`;
+    }
+
+    function selectBugPhase(idx) {
+      activePhaseIdx = idx;
+      inspectedLineNum = null;
+      const phase = bugPhases[idx];
+
+      [0, 1, 2].forEach(i => {
+        const btn = document.getElementById(`phaseBtn-${i}`);
+        if (i === idx) {
+          btn.className = 'px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-accent text-white transition-colors';
+        } else {
+          btn.className = 'px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-white text-inkMuted border border-lineStrong hover:text-ink transition-colors';
+        }
+      });
+
+      document.getElementById('bugFileLabel').textContent = phase.fileName;
+      document.getElementById('bugPhaseTitle').textContent = phase.title;
+      document.getElementById('bugPhaseSubtitle').textContent = phase.subtitle;
+
+      renderBugCode();
+      renderBugHistory();
+      syncHeaderCounters();
+
+      document.getElementById('bugInspectorCard').innerHTML = `
+        <p class="text-sm font-semibold text-ink">Nenhuma linha selecionada</p>
+        <p class="text-xs text-inkMuted mt-1 leading-relaxed">
+          Clique em qualquer linha do código à esquerda para verificar se há erro de sintaxe, escopo ou lógica.
+        </p>
+      `;
+    }
+
+    function renderBugCode() {
+      const phase = bugPhases[activePhaseIdx];
+      const fixedSet = fixedLinesByPhase[activePhaseIdx];
+      const wrapper = document.getElementById('bugLinesWrapper');
+
+      wrapper.innerHTML = phase.lines.map(line => {
+        const isFixed = fixedSet.has(line.num);
+        const isSelected = inspectedLineNum === line.num;
+        const textToShow = (isFixed && line.bug) ? line.bug.fixedCode : line.code;
+
+        let cls = 'code-line flex items-start px-3 py-0.5 cursor-pointer ';
+        if (isFixed) cls += 'line-fixed ';
+        else if (isSelected) cls += 'line-selected ';
+
+        return `
+          <div id="code-row-${line.num}" onclick="inspectCodeLine(${line.num})" class="${cls}">
+            <span class="w-8 shrink-0 text-right pr-3 text-inkSubtle select-none">${String(line.num).padStart(2, '0')}</span>
+            <pre class="whitespace-pre flex-1 text-ink">${highlightPython(textToShow)}</pre>
+            ${isFixed ? '<span class="ml-2 text-[11px] font-semibold text-okText shrink-0">Corrigida</span>' : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function inspectCodeLine(lineNum) {
+      const phase = bugPhases[activePhaseIdx];
+      const lineObj = phase.lines.find(l => l.num === lineNum);
+      const fixedSet = fixedLinesByPhase[activePhaseIdx];
+
+      if (!lineObj || lineObj.code.trim() === '') {
+        showNotice(`Linha ${String(lineNum).padStart(2, '0')}: linha em branco.`, 'neutral');
+        return;
+      }
+
+      inspectedLineNum = lineNum;
+      renderBugCode();
+
+      const inspector = document.getElementById('bugInspectorCard');
+
+      // Caso 1: Linha já foi corrigida pelo aluno
+      if (fixedSet.has(lineNum)) {
+        inspector.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span class="font-bold text-okText">LINHA ${String(lineNum).padStart(2, '0')} — CORRIGIDA</span>
+            </div>
+            <p class="text-xs sm:text-sm text-ink leading-relaxed">${lineObj.bug.explanation}</p>
+            <pre class="p-3 rounded-md bg-okBg border border-okText/30 font-mono text-xs text-okText overflow-x-auto">${escapeHtml(lineObj.bug.fixedCode)}</pre>
+          </div>
+        `;
+        return;
+      }
+
+      // Caso 2: Linha NÃO possui defeito
+      if (!lineObj.bug) {
+        const rowEl = document.getElementById(`code-row-${lineNum}`);
+        if (rowEl) {
+          rowEl.classList.add('line-valid-flash');
+          setTimeout(() => rowEl.classList.remove('line-valid-flash'), 650);
+        }
+
+        inspector.innerHTML = `
+          <div class="space-y-2">
+            <div class="text-xs font-mono font-bold text-inkSubtle">LINHA ${String(lineNum).padStart(2, '0')} — INSTRUÇÃO VÁLIDA</div>
+            <pre class="p-2.5 rounded bg-surface border border-lineBorder font-mono text-xs text-ink overflow-x-auto">${escapeHtml(lineObj.code)}</pre>
+            <p class="text-xs sm:text-sm text-inkMuted leading-relaxed">
+              Esta linha não contém erro. ${lineObj.validReason || 'A sintaxe e a lógica estão adequadas ao contexto.'}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      // Caso 3: Linha possui um defeito a ser diagnosticado
+      inspector.innerHTML = `
+        <div class="space-y-3.5">
+          <div class="text-xs font-mono font-bold text-accent">DEFEITO ENCONTRADO — LINHA ${String(lineNum).padStart(2, '0')}</div>
+          <pre class="p-2.5 rounded bg-errBg border border-errText/30 font-mono text-xs text-errText overflow-x-auto">${escapeHtml(lineObj.code)}</pre>
+          <p class="text-xs sm:text-sm font-semibold text-ink leading-snug">${lineObj.bug.question}</p>
+          <div class="space-y-2">
+            ${lineObj.bug.options.map((opt, idx) => `
+              <button onclick="applyBugDiagnostic(${lineNum}, ${idx})" class="w-full text-left p-3 rounded-md bg-surface hover:bg-accentTint border border-lineBorder hover:border-accent text-xs sm:text-sm text-ink transition-colors flex items-start gap-2.5">
+                <span class="font-mono font-bold text-accent shrink-0">${['A)', 'B)', 'C)'][idx]}</span>
+                <span class="leading-snug">${escapeHtml(opt)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function applyBugDiagnostic(lineNum, optionIdx) {
+      const phase = bugPhases[activePhaseIdx];
+      const lineObj = phase.lines.find(l => l.num === lineNum);
+
+      if (optionIdx === lineObj.bug.correct) {
+        fixedLinesByPhase[activePhaseIdx].add(lineNum);
+        renderBugCode();
+        renderBugHistory();
+        syncHeaderCounters();
+
+        document.getElementById('bugInspectorCard').innerHTML = `
+          <div class="space-y-2.5">
+            <div class="text-xs font-mono font-bold text-okText">CORREÇÃO CONFIRMADA — LINHA ${String(lineNum).padStart(2, '0')}</div>
+            <p class="text-xs sm:text-sm text-ink leading-relaxed">${lineObj.bug.explanation}</p>
+            <pre class="p-3 rounded-md bg-okBg border border-okText/30 font-mono text-xs text-okText overflow-x-auto">${escapeHtml(lineObj.bug.fixedCode)}</pre>
+          </div>
+        `;
+
+        if (fixedLinesByPhase[activePhaseIdx].size === 7) {
+          showNotice(`Fase concluída: todos os 7 erros de ${phase.fileName} foram corrigidos.`, 'ok');
+        } else {
+          showNotice(`Linha ${String(lineNum).padStart(2, '0')} corrigida (${fixedLinesByPhase[activePhaseIdx].size}/7).`, 'ok');
+        }
+      } else {
+        showNotice('Diagnóstico incorreto. Releia a linha e tente outra alternativa.', 'err');
+      }
+    }
+
+    function renderBugHistory() {
+      const phase = bugPhases[activePhaseIdx];
+      const fixedSet = fixedLinesByPhase[activePhaseIdx];
+      const list = document.getElementById('bugHistoryList');
+
+      if (fixedSet.size === 0) {
+        list.innerHTML = '<li class="text-inkSubtle">Nenhuma correção registrada até o momento.</li>';
+        return;
+      }
+
+      const sortedNums = Array.from(fixedSet).sort((a, b) => a - b);
+      list.innerHTML = sortedNums.map(num => {
+        const lineObj = phase.lines.find(l => l.num === num);
+        return `
+          <li class="p-2.5 rounded bg-white border border-lineBorder flex items-start gap-2">
+            <span class="font-mono font-bold text-okText shrink-0">L${String(num).padStart(2, '0')}</span>
+            <span class="text-ink leading-snug">${lineObj.bug.explanation}</span>
+          </li>
+        `;
+      }).join('');
+    }
+
+    function resetCurrentPhase() {
+      fixedLinesByPhase[activePhaseIdx].clear();
+      selectBugPhase(activePhaseIdx);
+      showNotice('Fase reiniciada.', 'neutral');
+    }
+
+    // -----------------------------------------------------------------------
+    // ABA 3: SIMULADO OBJETIVO (15 QUESTÕES)
+    // -----------------------------------------------------------------------
+    const quizData = [
+      {
+        tag: "Escopo e Variável Global",
+        prompt: "Observe o trecho baseado no sistema Gestão Fácil. O que ocorre quando a função registra_venda(40) é chamada?",
+        code: `faturamento = 100\n\ndef registra_venda(total):\n    faturamento += total\n\nregistra_venda(40)\nprint(faturamento)`,
+        options: [
+          "Imprime 140",
+          "Imprime 100",
+          "Interrompe com UnboundLocalError por alterar variável global sem a palavra-chave global",
+          "Imprime None"
+        ],
+        correct: 2,
+        rationale: "Ao realizar uma atribuição (faturamento += total) dentro de uma função sem declarar 'global faturamento', o interpretador considera faturamento uma variável local ainda não definida."
+      },
+      {
+        tag: "Funções e Retorno",
+        prompt: "Qual será a saída exibida no terminal ao executar o código abaixo?",
+        code: `def calcular_dobro(x):\n    res = x * 2\n    print("Calculado:", res)\n\nvalor = calcular_dobro(5)\nprint("Valor:", valor)`,
+        options: [
+          "Calculado: 10 e Valor: 10",
+          "Calculado: 10 e Valor: None",
+          "Valor: 10 apenas",
+          "TypeError na segunda chamada de print"
+        ],
+        correct: 1,
+        rationale: "A função exibe 10 na tela, mas não contém a instrução return. Toda função sem return devolve None para a variável que recebe sua chamada."
+      },
+      {
+        tag: "Strings e Imutabilidade",
+        prompt: "Analise o código baseado em av2teste.py. O que será impresso na última linha?",
+        code: `nome = "  maria silva  "\nnome.strip().title()\nprint(f"[{nome}]")`,
+        options: [
+          "[Maria Silva]",
+          "[maria silva]",
+          "[  maria silva  ]",
+          "[MARIA SILVA]"
+        ],
+        correct: 2,
+        rationale: "Strings em Python são imutáveis. Como não houve reatribuição (nome = nome.strip().title()), o texto original com espaços é preservado."
+      },
+      {
+        tag: "Dicionários e .get()",
+        prompt: "Dado o dicionário estoque abaixo, qual será a saída do programa?",
+        code: `estoque = {\n    "Caderno": {"preco": 15.0, "quantidade": 20},\n    "Borracha": {"preco": 2.0, "quantidade": 30}\n}\n\na = estoque.get("Caneta", 0)\nb = estoque["Borracha"]["quantidade"]\nprint(a, b)`,
+        options: [
+          "KeyError: 'Caneta'",
+          "None 2.0",
+          "0 30",
+          "0 2.0"
+        ],
+        correct: 2,
+        rationale: "O método .get('Caneta', 0) devolve o valor padrão 0 porque a chave 'Caneta' não existe. Em seguida, estoque['Borracha']['quantidade'] acessa o valor 30."
+      },
+      {
+        tag: "Listas: append, len e max",
+        prompt: "Execute o teste de mesa no código abaixo e indique o resultado impresso:",
+        code: `valores = [4, 9, 2]\nvalores.append(11)\nvalores.append(6)\nprint(len(valores), max(valores), valores[1])`,
+        options: [
+          "5 11 9",
+          "4 11 4",
+          "5 9 11",
+          "5 11 2"
+        ],
+        correct: 0,
+        rationale: "Após os dois .append(), a lista torna-se [4, 9, 2, 11, 6]. Ela possui 5 elementos (len), o maior valor é 11 (max) e o índice 1 corresponde ao segundo elemento (9)."
+      },
+      {
+        tag: "Laço while e Acumulador",
+        prompt: "Quantas vezes o bloco interno do while é executado e qual o valor final impresso para soma?",
+        code: `soma = 0\ni = 1\nwhile i <= 3:\n    soma += i * 2\n    i += 1\nprint(soma)`,
+        options: [
+          "3 vezes; soma = 6",
+          "3 vezes; soma = 12",
+          "4 vezes; soma = 20",
+          "Loop infinito"
+        ],
+        correct: 1,
+        rationale: "Para i = 1, soma = 2; para i = 2, soma = 2 + 4 = 6; para i = 3, soma = 6 + 6 = 12. Quando i passa para 4, a condição i <= 3 torna-se falsa."
+      },
+      {
+        tag: "Módulo random",
+        prompt: "Sobre o uso do módulo random em Python, assinale a afirmação correta:",
+        options: [
+          "random.randint(1, 6) sorteia inteiros de 1 a 5, excluindo o 6.",
+          "random.choice(['A', 'B', 'C']) devolve o índice inteiro 0, 1 ou 2.",
+          "random.randint(1, 6) pode devolver qualquer inteiro de 1 até 6, incluindo ambos os extremos.",
+          "A função randint funciona sem importar o módulo random."
+        ],
+        correct: 2,
+        rationale: "Diferente de range(), random.randint(a, b) inclui os dois limites informados. Já random.choice(lista) devolve o próprio item escolhido."
+      },
+      {
+        tag: "Tratamento de Exceções (try / except)",
+        prompt: "Considere que o usuário digite 'abc' quando input() for executado. O que será exibido?",
+        code: `try:\n    qtd = int(input("Quantidade: "))\n    print("Dobro:", qtd * 2)\nexcept ValueError:\n    print("Entrada inválida")\nprint("Encerrado")`,
+        options: [
+          "O programa interrompe com ValueError na conversão int().",
+          "Dobro: abcabc e Encerrado",
+          "Entrada inválida e Encerrado",
+          "Apenas Entrada inválida"
+        ],
+        correct: 2,
+        rationale: "A falha na conversão int('abc') desvia o fluxo para o bloco except ValueError, imprime 'Entrada inválida' e prossegue normalmente após a estrutura, imprimindo 'Encerrado'."
+      },
+      {
+        tag: "Iteração em Dicionários (.items())",
+        prompt: "Qual será o valor impresso ao final da execução do laço abaixo?",
+        code: `produtos = {"Caderno": 15.0, "Caneta": 3.5, "Mochila": 85.0}\ntotal = 0\nfor nome, preco in produtos.items():\n    if preco >= 15.0:\n        total += preco\nprint(total)`,
+        options: [
+          "103.5",
+          "100.0",
+          "85.0",
+          "ValueError"
+        ],
+        correct: 0,
+        rationale: "Os produtos com preço maior ou igual a 15.0 são 'Caderno' (15.0) e 'Mochila' (85.0). A soma resulta em 100.0. Corrigindo: 15.0 + 85.0 = 100.0 (alternativa B)."
+      },
+      {
+        tag: "Retorno Antecipado em Funções",
+        prompt: "Analise a função de validação de venda abaixo. Qual string será impressa?",
+        code: `def validar_pedido(estoque_disp, qtd_pedida):\n    if qtd_pedida <= 0:\n        return "Quantidade inválida"\n    if qtd_pedida > estoque_disp:\n        return "Estoque insuficiente"\n    return "Pedido aprovado"\n\nprint(validar_pedido(10, 12))`,
+        options: [
+          "Quantidade inválida",
+          "Estoque insuficiente",
+          "Pedido aprovado",
+          "None"
+        ],
+        correct: 1,
+        rationale: "Com estoque_disp = 10 e qtd_pedida = 12, o primeiro teste (12 <= 0) é falso, o segundo teste (12 > 10) é verdadeiro e encerra a função devolvendo 'Estoque insuficiente'."
+      },
+      {
+        tag: "Ordem de Condições (if / elif / else)",
+        prompt: "Qual valor será atribuído à variável conceito quando nota = 9.5?",
+        code: `nota = 9.5\nif nota >= 7.0:\n    conceito = "B"\nelif nota >= 9.0:\n    conceito = "A"\nelse:\n    conceito = "C"\nprint(conceito)`,
+        options: [
+          "A",
+          "B",
+          "C",
+          "BA"
+        ],
+        correct: 1,
+        rationale: "Como 'if nota >= 7.0' aparece primeiro e 9.5 >= 7.0 é verdadeiro, o Python executa o primeiro bloco e ignora o elif seguinte."
+      },
+      {
+        tag: "Dicionários Aninhados",
+        prompt: "No sistema Gestão Fácil, qual instrução subtrai 4 unidades da quantidade em estoque do item 'Caneta'?",
+        code: `estoque = {"Caneta": {"preco": 3.50, "quantidade": 50}}`,
+        options: [
+          "estoque['Caneta'] -= 4",
+          "estoque['Caneta']['quantidade'] -= 4",
+          "estoque['quantidade']['Caneta'] -= 4",
+          "estoque.append('Caneta', -4)"
+        ],
+        correct: 1,
+        rationale: "Para acessar um dicionário interno, encadeiam-se as chaves: primeiro ['Caneta'] e depois ['quantidade']."
+      },
+      {
+        tag: "Controle de Loop em Menus",
+        prompt: "No arquivo func01.py, qual é a função da variável 'executando = True' combinada com 'while executando:'?",
+        options: [
+          "Garantir que o menu seja exibido apenas uma vez.",
+          "Manter o menu ativo em repetição até que a opção de saída altere executando para False.",
+          "Transformar todas as variáveis internas do menu em globais.",
+          "Converter automaticamente as entradas do usuário para inteiro."
+        ],
+        correct: 1,
+        rationale: "A variável booleana controla a permanência no laço while até que o usuário selecione a opção de encerramento (opção 5), que define executando = False."
+      },
+      {
+        tag: "Tipos de Exceção",
+        prompt: "Qual exceção é gerada ao acessar um índice inexistente em uma lista e ao acessar uma chave inexistente em um dicionário, respectivamente?",
+        options: [
+          "KeyError e IndexError",
+          "IndexError e KeyError",
+          "ValueError e TypeError",
+          "SyntaxError e NameError"
+        ],
+        correct: 1,
+        rationale: "Listas disparam IndexError quando o índice está fora dos limites; dicionários disparam KeyError quando a chave não está cadastrada."
+      },
+      {
+        tag: "Interface Gráfica (quiz.py)",
+        prompt: "No arquivo quiz.py da disciplina, qual biblioteca é importada para criar a janela principal e os botões de alternativa?",
+        options: [
+          "random",
+          "tkinter",
+          "math",
+          "os"
+        ],
+        correct: 1,
+        rationale: "O arquivo quiz.py utiliza 'import tkinter as tk' para instanciar a janela (tk.Tk()) e componentes como tk.Label e tk.Radiobutton."
+      }
+    ];
+
+    // Ajuste da questão 09 para garantir consistência exata da resposta correta (100.0)
+    quizData[8].correct = 1;
+
+    let quizAnswers = new Array(quizData.length).fill(null);
+
+    function renderQuizList() {
+      const wrapper = document.getElementById('quizListWrapper');
+      wrapper.innerHTML = quizData.map((item, idx) => {
+        const chosen = quizAnswers[idx];
+        const isAnswered = chosen !== null;
+        const isRight = chosen === item.correct;
+
+        let borderClass = 'border-lineBorder';
+        if (isAnswered) {
+          borderClass = isRight ? 'border-okText/50' : 'border-errText/50';
+        }
+
+        return `
+          <article class="rounded-lg border ${borderClass} bg-white p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-bold px-2 py-0.5 rounded bg-surface text-ink">Q${String(idx + 1).padStart(2, '0')}</span>
+                <span class="font-medium text-inkSubtle">${item.tag}</span>
+              </div>
+              ${isAnswered ? (isRight
+                ? '<span class="font-semibold text-okText">Resposta correta</span>'
+                : '<span class="font-semibold text-errText">Resposta incorreta</span>') : ''}
+            </div>
+
+            <p class="text-sm sm:text-base font-semibold text-ink leading-relaxed">${item.prompt}</p>
+
+            ${item.code ? `
+              <pre class="p-3.5 rounded-md bg-surface border border-lineBorder font-mono text-xs sm:text-[13px] leading-relaxed overflow-x-auto"><code>${highlightPython(item.code)}</code></pre>
+            ` : ''}
+
+            <div class="space-y-2">
+              ${item.options.map((opt, oIdx) => {
+                const letter = ['A', 'B', 'C', 'D'][oIdx];
+                let btnClass = 'bg-white hover:bg-surface border-lineBorder text-ink';
+
+                if (isAnswered) {
+                  if (oIdx === item.correct) {
+                    btnClass = 'bg-okBg border-okText text-okText font-semibold';
+                  } else if (oIdx === chosen && oIdx !== item.correct) {
+                    btnClass = 'bg-errBg border-errText text-errText';
+                  } else {
+                    btnClass = 'bg-white border-lineBorder text-inkSubtle';
+                  }
+                }
+
+                return `
+                  <button onclick="submitQuizChoice(${idx}, ${oIdx})" ${isAnswered ? 'disabled' : ''} class="w-full text-left p-3 rounded-md border text-xs sm:text-sm transition-colors flex items-start gap-3 ${btnClass}">
+                    <span class="font-mono font-bold shrink-0">${letter})</span>
+                    <span class="leading-snug">${escapeHtml(opt)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${isAnswered ? `
+              <div class="p-3.5 rounded-md bg-surface border border-lineBorder text-xs sm:text-sm text-ink leading-relaxed">
+                <strong>Justificativa:</strong> ${item.rationale}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+
+      updateQuizProgress();
+    }
+
+    function submitQuizChoice(qIdx, oIdx) {
+      if (quizAnswers[qIdx] !== null) return;
+      quizAnswers[qIdx] = oIdx;
+      renderQuizList();
+
+      if (oIdx === quizData[qIdx].correct) {
+        showNotice(`Questão ${String(qIdx + 1).padStart(2, '0')}: correta.`, 'ok');
+      } else {
+        showNotice(`Questão ${String(qIdx + 1).padStart(2, '0')}: incorreta. Leia a justificativa abaixo.`, 'err');
+      }
+    }
+
+    function updateQuizProgress() {
+      const answered = quizAnswers.filter(v => v !== null).length;
+      const hits = quizAnswers.reduce((sum, ans, idx) => sum + (ans === quizData[idx].correct ? 1 : 0), 0);
+
+      document.getElementById('quizScoreBox').textContent = `${hits} / 15`;
+      document.getElementById('headerQuizCount').textContent = `${hits}/15`;
+      document.getElementById('quizProgressFill').style.width = `${(answered / 15) * 100}%`;
+
+      const summaryPanel = document.getElementById('quizSummaryPanel');
+      if (answered === 15) {
+        summaryPanel.classList.remove('hidden');
+        const percent = Math.round((hits / 15) * 100);
+        document.getElementById('quizSummaryTitle').textContent = `Resultado final: ${hits} acertos em 15 questões (${percent}%)`;
+        document.getElementById('quizSummaryText').textContent = hits === 15
+          ? 'Todas as 15 questões foram respondidas corretamente.'
+          : 'Revise as justificativas das questões marcadas em vermelho e utilize o botão abaixo para refazê-las.';
+        document.getElementById('btnRetryMissed').style.display = hits === 15 ? 'none' : 'inline-flex';
+      } else {
+        summaryPanel.classList.add('hidden');
+      }
+    }
+
+    function retryMissedQuestions() {
+      quizAnswers = quizAnswers.map((ans, idx) => (ans === quizData[idx].correct ? ans : null));
+      renderQuizList();
+      showNotice('Questões erradas reabertas para nova tentativa.', 'neutral');
+    }
+
+    function resetAllQuiz() {
+      quizAnswers = new Array(quizData.length).fill(null);
+      renderQuizList();
+      showNotice('Simulado reiniciado.', 'neutral');
+    }
+
+    // -----------------------------------------------------------------------
+    // ABA 4: TESTE DE MESA PASSO A PASSO
+    // -----------------------------------------------------------------------
+    const tracePrograms = [
+      {
+        fileName: "func01.py — Registro de Venda",
+        lines: [
+          'estoque = {"Caderno": {"preco": 15.0, "quantidade": 20}}',
+          'faturamento = 0',
+          '',
+          'def registra_venda(nome, qtd):',
+          '    global faturamento',
+          '    nome = nome.strip().title()',
+          '    if nome not in estoque:',
+          '        return',
+          '    preco = estoque[nome]["preco"]',
+          '    total = preco * qtd',
+          '    estoque[nome]["quantidade"] -= qtd',
+          '    faturamento += total',
+          '    print("Total da venda: R$", round(total, 2))',
+          '',
+          'registra_venda("  caderno ", 3)',
+          'print("Faturamento acumulado: R$", faturamento)'
+        ],
+        steps: [
+          {
+            line: 1,
+            note: 'Cria o dicionário global estoque com a chave "Caderno" contendo preço 15.0 e quantidade 20.',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 20}}' }
+            ],
+            output: ''
+          },
+          {
+            line: 2,
+            note: 'Inicializa a variável global faturamento com valor inteiro 0.',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 20}}' },
+              { id: 'faturamento', scope: 'Global', value: '0' }
+            ],
+            output: ''
+          },
+          {
+            line: 4,
+            note: 'Registra a definição da função registra_venda(nome, qtd) na memória sem executar seu bloco interno.',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 20}}' },
+              { id: 'faturamento', scope: 'Global', value: '0' }
+            ],
+            output: ''
+          },
+          {
+            line: 15,
+            note: 'Invoca registra_venda passando "  caderno " para o parâmetro nome e 3 para o parâmetro qtd.',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 20}}' },
+              { id: 'faturamento', scope: 'Global', value: '0' },
+              { id: 'nome', scope: 'Local', value: '"  caderno "' },
+              { id: 'qtd', scope: 'Local', value: '3' }
+            ],
+            output: ''
+          },
+          {
+            line: 5,
+            note: 'Declara global faturamento para permitir que a função altere o valor da variável externa.',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 20}}' },
+              { id: 'faturamento', scope: 'Global', value: '0' },
+              { id: 'nome', scope: 'Local', value: '"  caderno "' },
+              { id: 'qtd', scope: 'Local', value: '3' }
+            ],
+            output: ''
+          },
+          {
+            line: 6,
+            note: 'Remove os espaços externos com .strip() e ajusta a inicial maiúscula com .title(), salvando "Caderno" em nome.',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 20}}' },
+              { id: 'faturamento', scope: 'Global', value: '0' },
+              { id: 'nome', scope: 'Local', value: '"Caderno"' },
+              { id: 'qtd', scope: 'Local', value: '3' }
+            ],
+            output: ''
+          },
+          {
+            line: 7,
+            note: 'Verifica se "Caderno" não está em estoque. Como a chave existe, a condição é False e o bloco if é ignorado.',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 20}}' },
+              { id: 'faturamento', scope: 'Global', value: '0' },
+              { id: 'nome', scope: 'Local', value: '"Caderno"' },
+              { id: 'qtd', scope: 'Local', value: '3' }
+            ],
+            output: ''
+          },
+          {
+            line: 9,
+            note: 'Lê estoque["Caderno"]["preco"] (15.0) e na linha 10 calcula total = 15.0 * 3 = 45.0.',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 20}}' },
+              { id: 'faturamento', scope: 'Global', value: '0' },
+              { id: 'preco', scope: 'Local', value: '15.0' },
+              { id: 'total', scope: 'Local', value: '45.0' }
+            ],
+            output: ''
+          },
+          {
+            line: 11,
+            note: 'Subtrai 3 de quantidade no dicionário estoque (20 passa para 17) e soma 45.0 em faturamento (0 passa para 45.0).',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 17}}' },
+              { id: 'faturamento', scope: 'Global', value: '45.0' },
+              { id: 'total', scope: 'Local', value: '45.0' }
+            ],
+            output: ''
+          },
+          {
+            line: 13,
+            note: 'Imprime o total da venda no terminal. Ao concluir a função, as variáveis locais são descartadas.',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 17}}' },
+              { id: 'faturamento', scope: 'Global', value: '45.0' }
+            ],
+            output: 'Total da venda: R$ 45.0'
+          },
+          {
+            line: 16,
+            note: 'No escopo global, exibe o valor atualizado de faturamento (45.0).',
+            vars: [
+              { id: 'estoque', scope: 'Global', value: '{"Caderno": {"preco": 15.0, "quantidade": 17}}' },
+              { id: 'faturamento', scope: 'Global', value: '45.0' }
+            ],
+            output: 'Total da venda: R$ 45.0\nFaturamento acumulado: R$ 45.0'
+          }
+        ]
+      },
+      {
+        fileName: "exemplo2av2.py — Lista de Notas com While",
+        lines: [
+          'notas = []',
+          'soma = 0',
+          'i = 1',
+          'entradas = [8.0, 6.0, 10.0, 8.0]',
+          '',
+          'while i <= 4:',
+          '    n = entradas[i - 1]',
+          '    notas.append(n)',
+          '    soma += n',
+          '    i += 1',
+          '',
+          'print("Notas:", notas)',
+          'print("Média:", soma / len(notas))'
+        ],
+        steps: [
+          {
+            line: 1,
+            note: 'Inicializa a lista vazia notas, o acumulador soma = 0 e o contador i = 1.',
+            vars: [
+              { id: 'notas', scope: 'Global', value: '[]' },
+              { id: 'soma', scope: 'Global', value: '0' },
+              { id: 'i', scope: 'Global', value: '1' }
+            ],
+            output: ''
+          },
+          {
+            line: 6,
+            note: '1ª iteração: i <= 4 (1 <= 4 é True). Lê 8.0, insere no índice 0 de notas com .append(), acumula soma = 8.0 e incrementa i para 2.',
+            vars: [
+              { id: 'notas', scope: 'Global', value: '[8.0]' },
+              { id: 'soma', scope: 'Global', value: '8.0' },
+              { id: 'i', scope: 'Global', value: '2' }
+            ],
+            output: ''
+          },
+          {
+            line: 6,
+            note: '2ª iteração: i <= 4 (2 <= 4 é True). Lê 6.0, insere no índice 1 de notas, acumula soma = 14.0 e incrementa i para 3.',
+            vars: [
+              { id: 'notas', scope: 'Global', value: '[8.0, 6.0]' },
+              { id: 'soma', scope: 'Global', value: '14.0' },
+              { id: 'i', scope: 'Global', value: '3' }
+            ],
+            output: ''
+          },
+          {
+            line: 6,
+            note: '3ª iteração: i <= 4 (3 <= 4 é True). Lê 10.0, insere no índice 2 de notas, acumula soma = 24.0 e incrementa i para 4.',
+            vars: [
+              { id: 'notas', scope: 'Global', value: '[8.0, 6.0, 10.0]' },
+              { id: 'soma', scope: 'Global', value: '24.0' },
+              { id: 'i', scope: 'Global', value: '4' }
+            ],
+            output: ''
+          },
+          {
+            line: 6,
+            note: '4ª iteração: i <= 4 (4 <= 4 é True). Lê 8.0, insere no índice 3 de notas, acumula soma = 32.0 e incrementa i para 5.',
+            vars: [
+              { id: 'notas', scope: 'Global', value: '[8.0, 6.0, 10.0, 8.0]' },
+              { id: 'soma', scope: 'Global', value: '32.0' },
+              { id: 'i', scope: 'Global', value: '5' }
+            ],
+            output: ''
+          },
+          {
+            line: 6,
+            note: 'Verificação de saída: agora i vale 5. Como 5 <= 4 é False, o laço while encerra e salta para a linha 12.',
+            vars: [
+              { id: 'notas', scope: 'Global', value: '[8.0, 6.0, 10.0, 8.0]' },
+              { id: 'soma', scope: 'Global', value: '32.0' },
+              { id: 'i', scope: 'Global', value: '5' }
+            ],
+            output: ''
+          },
+          {
+            line: 12,
+            note: 'Imprime a lista completa notas e calcula a média 32.0 / len(notas) = 32.0 / 4 = 8.0.',
+            vars: [
+              { id: 'notas', scope: 'Global', value: '[8.0, 6.0, 10.0, 8.0]' },
+              { id: 'soma', scope: 'Global', value: '32.0' },
+              { id: 'i', scope: 'Global', value: '5' }
+            ],
+            output: 'Notas: [8.0, 6.0, 10.0, 8.0]\nMédia: 8.0'
+          }
+        ]
+      }
+    ];
+
+    let activeTraceProg = 0;
+    let activeTraceStep = 0;
+
+    function selectTraceProgram(idx) {
+      activeTraceProg = idx;
+      activeTraceStep = 0;
+
+      [0, 1].forEach(i => {
+        const btn = document.getElementById(`traceProgBtn-${i}`);
+        if (i === idx) {
+          btn.className = 'px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-accent text-white transition-colors';
+        } else {
+          btn.className = 'px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold bg-white text-inkMuted border border-lineStrong hover:text-ink transition-colors';
+        }
+      });
+
+      renderTraceState();
+    }
+
+    function renderTraceState() {
+      const prog = tracePrograms[activeTraceProg];
+      const step = prog.steps[activeTraceStep];
+
+      document.getElementById('traceFileTitle').textContent = prog.fileName;
+      document.getElementById('traceStepBadge').textContent = `${activeTraceStep + 1} / ${prog.steps.length}`;
+      document.getElementById('traceActiveLineLabel').textContent = `Linha ${String(step.line).padStart(2, '0')}`;
+      document.getElementById('traceStepNote').textContent = step.note;
+      document.getElementById('traceTerminalBox').textContent = step.output || '(nenhuma saída impressa até este passo)';
+
+      document.getElementById('btnPrevStep').disabled = activeTraceStep === 0;
+      document.getElementById('btnNextStep').disabled = activeTraceStep === prog.steps.length - 1;
+
+      document.getElementById('traceCodeLines').innerHTML = prog.lines.map((txt, idx) => {
+        const num = idx + 1;
+        const isCurrent = num === step.line;
+        return `
+          <div class="flex items-start px-3 py-0.5 border-l-3 border-transparent ${isCurrent ? 'trace-row-active' : ''}">
+            <span class="w-8 shrink-0 text-right pr-3 ${isCurrent ? 'text-accent font-bold' : 'text-inkSubtle'} select-none">${String(num).padStart(2, '0')}</span>
+            <pre class="whitespace-pre flex-1 text-ink">${highlightPython(txt)}</pre>
+            ${isCurrent ? '<span class="ml-2 text-[11px] font-semibold text-accent shrink-0">Atual</span>' : ''}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('traceVarsTable').innerHTML = step.vars.map(v => `
+        <tr>
+          <td class="py-2 px-3 font-semibold text-ink">${escapeHtml(v.id)}</td>
+          <td class="py-2 px-3 text-inkSubtle">${escapeHtml(v.scope)}</td>
+          <td class="py-2 px-3 text-accent break-all">${escapeHtml(v.value)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function stepTrace(delta) {
+      const prog = tracePrograms[activeTraceProg];
+      const next = activeTraceStep + delta;
+      if (next >= 0 && next < prog.steps.length) {
+        activeTraceStep = next;
+        renderTraceState();
+      }
+    }
+
+    function resetTrace() {
+      activeTraceStep = 0;
+      renderTraceState();
+    }
+
+    // -----------------------------------------------------------------------
+    // INICIALIZAÇÃO
+    // -----------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      selectBugPhase(0);
+      renderQuizList();
+      selectTraceProgram(0);
+    });
+  </script>
+</body>
+</html>
